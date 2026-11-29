@@ -1,9 +1,9 @@
 # Roadmap
 
 ## Data
-- [ ] Dataset class for consumer-to-shop pairs (image paths, item ids, splits)
-- [ ] Tiny synthetic image fixture for tests
-- [ ] Augmentation pipeline (crop, colour jitter, perspective) to mimic phone photos
+- [x] Dataset class for consumer-to-shop pairs (image paths, item ids, splits)
+- [x] Tiny synthetic image fixture for tests
+- [x] Augmentation pipeline (crop, colour jitter, perspective) to mimic phone photos
 
 ## Baseline retrieval
 - [ ] Frozen pretrained backbone embedding extractor (DINOv2 / CLIP)
