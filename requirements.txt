@@ -3,4 +3,5 @@ torchvision>=0.17
 numpy>=1.26
 pillow>=10.2
 faiss-cpu>=1.8
+open_clip_torch>=2.24
 pytest>=8.0
