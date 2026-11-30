@@ -6,10 +6,10 @@
 - [x] Augmentation pipeline (crop, colour jitter, perspective) to mimic phone photos
 
 ## Baseline retrieval
-- [ ] Frozen pretrained backbone embedding extractor (DINOv2 / CLIP)
-- [ ] FAISS index build and query module
-- [ ] Retrieval metrics: Recall@K, mAP, with tests
-- [ ] Baseline evaluation script and results table
+- [x] Frozen pretrained backbone embedding extractor (DINOv2 / CLIP)
+- [x] FAISS index build and query module
+- [x] Retrieval metrics: Recall@K, mAP, with tests
+- [x] Baseline evaluation script and results table
 
 ## Metric learning
 - [ ] Projection head on top of the backbone
@@ -30,4 +30,4 @@
 
 ## Write-up
 - [ ] Results and example outputs in README
-- [ ] CI (GitHub Actions running tests)
+- [x] CI (GitHub Actions running tests)

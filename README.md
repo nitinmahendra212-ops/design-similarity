@@ -39,17 +39,41 @@ query_ds = ImageListDataset(index, query, eval_transform(224))
 
 `designsim.synthetic.make_synthetic_c2s(path)` writes a tiny dataset in the same layout (procedurally drawn garments, with consumer shots placed on noisy backgrounds), which the tests use.
 
+### Frozen baseline
+
+```bash
+python scripts/eval_baseline.py --backbone dinov2_vits14     # or clip_vit_b32
+python scripts/eval_baseline.py --synthetic --backbone tiny  # smoke run, CPU, no downloads
+```
+
+Embeds the test split's consumer photos and shop photos with a frozen backbone, searches with an exact FAISS inner-product index and writes `results/baseline_<backbone>.json`. On a laptop CPU this is slow (~45k images through a ViT); [`notebooks/baseline_retrieval.ipynb`](notebooks/baseline_retrieval.ipynb) runs both backbones on a Colab GPU.
+
+The pieces can also be used directly:
+
+```python
+from designsim.embed import build_backbone, embed_dataset
+from designsim.index import GalleryIndex
+
+model = build_backbone("dinov2_vits14")
+g = embed_dataset(model, gallery_ds)              # L2-normalised (N, 384) float32
+index = GalleryIndex(g.vectors.shape[1])          # "flat" (exact), "ivf" or "hnsw"
+index.add(g.vectors, g.ids, g.paths)
+index.save("models/gallery")                      # writes gallery.index + gallery.json
+hits = index.search(query_vec, k=10)              # scores, row indices, item ids
+```
+
 Training augmentations try to turn a clean shop image into something that looks like a customer's phone photo: random crops, perspective, colour jitter, blur and JPEG re-encoding.
 
 ## Evaluation
 
-- Retrieval: Recall@K and mAP on the consumer-to-shop test split
+- Retrieval: Recall@K (top-K accuracy, as in the DeepFashion paper) and mAP@100 on the consumer-to-shop test split
 - Detection: mAP@0.5 and mAP@0.5:0.95
 
 ## Project layout
 
 ```
 src/designsim/  package code
+scripts/        evaluation and training entry points
 tests/          unit tests (run on tiny sample data)
 notebooks/      training runs (Colab) and analysis
 data/           local data (not committed)
@@ -65,7 +89,7 @@ pytest
 
 ## Results
 
-| Model | Recall@1 | Recall@10 | Recall@20 | mAP |
+| Model | Recall@1 | Recall@10 | Recall@20 | mAP@100 |
 |---|---|---|---|---|
 | DINOv2 ViT-S/14, frozen | – | – | – | – |
 | CLIP ViT-B/32, frozen | – | – | – | – |
