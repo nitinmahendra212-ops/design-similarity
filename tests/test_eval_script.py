@@ -19,3 +19,21 @@ def test_eval_baseline_synthetic(tmp_path, monkeypatch):
     assert data["backbone"] == "tiny"
     assert m["queries"] > 0 and m["gallery"] > 0
     assert 0.0 <= m["recall@1"] <= m["recall@5"] <= m["recall@50"] <= 1.0
+
+
+def test_train_script_synthetic(tmp_path, monkeypatch):
+    out = tmp_path / "finetune.json"
+    argv = [
+        "train.py", "--synthetic", "--backbone", "tiny", "--epochs", "2", "--batch-size", "16",
+        "--trainable-blocks", "-1", "--margin", "none", "--loss", "triplet",
+        "--out-dir", str(tmp_path / "run"), "--out", str(out),
+    ]
+    monkeypatch.setattr(sys, "argv", argv)
+    try:
+        runpy.run_path(str(ROOT / "scripts" / "train.py"), run_name="__main__")
+    except SystemExit as e:
+        assert e.code == 0
+    data = json.loads(out.read_text())
+    assert data["config"]["margin"] is None and data["config"]["trainable_blocks"] == -1
+    assert len(data["history"]) == 2
+    assert 0.0 <= data["metrics"]["recall@1"] <= 1.0
