@@ -12,9 +12,9 @@
 - [x] Baseline evaluation script and results table
 
 ## Metric learning
-- [ ] Projection head on top of the backbone
-- [ ] Contrastive / triplet loss with in-batch hard negative mining
-- [ ] Training loop (PyTorch, mixed precision, checkpointing)
+- [x] Projection head on top of the backbone
+- [x] Contrastive / triplet loss with in-batch hard negative mining
+- [x] Training loop (PyTorch, mixed precision, checkpointing)
 - [ ] Colab notebook for GPU training runs
 - [ ] Compare fine-tuned vs frozen baseline
 
