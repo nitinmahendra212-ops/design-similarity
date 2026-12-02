@@ -15,12 +15,12 @@
 - [x] Projection head on top of the backbone
 - [x] Contrastive / triplet loss with in-batch hard negative mining
 - [x] Training loop (PyTorch, mixed precision, checkpointing)
-- [ ] Colab notebook for GPU training runs
-- [ ] Compare fine-tuned vs frozen baseline
+- [x] Colab notebook for GPU training runs
+- [x] Compare fine-tuned vs frozen baseline
 
 ## Logo detection
-- [ ] LogoDet-3K to YOLO format converter
-- [ ] YOLO training config and script
+- [x] LogoDet-3K to YOLO format converter
+- [x] YOLO training config and script
 - [ ] Detection evaluation (mAP@0.5, mAP@0.5:0.95)
 
 ## Combined pipeline

@@ -12,7 +12,7 @@ The output is a similarity score, the closest matching images and any detected l
 ## Data
 
 - DeepFashion Consumer-to-Shop Clothes Retrieval benchmark (similarity)
-- LogoDet-3K (logo detection)
+- LogoDet-3K (logo detection), extracted to `data/LogoDet-3K/<Category>/<Brand>/<n>.{jpg,xml}`
 
 Expected layout for the retrieval data (the official release spells consumer images `comsumer_*.jpg`):
 
@@ -81,6 +81,30 @@ Training uses AdamW, linear warmup then cosine decay, gradient clipping and bf16
 
 Training augmentations try to turn a clean shop image into something that looks like a customer's phone photo: random crops, perspective, colour jitter, blur and JPEG re-encoding.
 
+GPU runs: [`notebooks/finetune.ipynb`](notebooks/finetune.ipynb) trains on Colab with checkpoints on Drive (with a resume cell for cut-off sessions), then runs the comparison below.
+
+### Fine-tuned vs frozen
+
+```bash
+python scripts/compare_models.py --checkpoint models/finetune/best.pt   # writes results/compare_<backbone>.json
+python scripts/compare_models.py --table-only                           # README table + results/recall_at_k.png
+```
+
+Both models embed the same test queries and gallery. Besides overall Recall@1/10, the comparison reports recall per garment category (from the image path) and counts the queries the fine-tuned model fixes (frozen misses at rank 1, fine-tuned hits) and breaks, with sample paths of each for inspection. A gain that comes from a few categories, or a large number of broken queries hidden under a net gain, shows up there and not in the headline number.
+
+### Logo detection
+
+```bash
+pip install -r requirements-detect.txt
+python scripts/convert_logodet.py --root data/LogoDet-3K --categories Clothes --out data/logos_clothes
+python scripts/train_logo_detector.py --data data/logos_clothes/data.yaml --model yolo11s.pt --name clothes_brands
+python scripts/train_logo_detector.py --synthetic        # CPU smoke run
+```
+
+The converter reads LogoDet-3K's VOC XML files (`<Category>/<Brand>/<n>.xml`), converts boxes to normalised YOLO format (clipped to the image, degenerate boxes dropped, image size read from the file when the XML omits it), and splits each brand's images 80/10/10 so every brand is in all three splits. Class labels come from the brand folder rather than the XML object name, which is occasionally inconsistent. `--single-class` maps every box to one `logo` class.
+
+Training wraps ultralytics YOLO11 with a few changes from the COCO defaults: no horizontal flips (a mirrored logo is not the same logo), stronger scale jitter and small rotations for logos printed on fabric, cosine LR, early stopping on validation mAP@0.5:0.95. The best checkpoint is scored on the test split and `results/logo_detection_<name>.json` records mAP@0.5, mAP@0.5:0.95, precision, recall, inference speed and the best and worst brands. On Colab use [`notebooks/logo_detection.ipynb`](notebooks/logo_detection.ipynb).
+
 ## Evaluation
 
 - Retrieval: Recall@K (top-K accuracy, as in the DeepFashion paper) and mAP@100 on the consumer-to-shop test split
@@ -89,7 +113,7 @@ Training augmentations try to turn a clean shop image into something that looks 
 ## Project layout
 
 ```
-src/designsim/  package code
+src/designsim/  package code (logos/ for detection)
 scripts/        evaluation and training entry points
 tests/          unit tests (run on tiny sample data)
 notebooks/      training runs (Colab) and analysis
@@ -110,11 +134,13 @@ pytest
 |---|---|---|---|---|
 | DINOv2 ViT-S/14, frozen | – | – | – | – |
 | CLIP ViT-B/32, frozen | – | – | – | – |
-| DINOv2 + projection head, fine-tuned | – | – | – | – |
+| DINOv2 ViT-S/14 + head, fine-tuned (infonce) | – | – | – | – |
+| DINOv2 ViT-S/14 + head, fine-tuned (triplet) | – | – | – | – |
 
 | Logo detector | mAP@0.5 | mAP@0.5:0.95 |
 |---|---|---|
-| YOLO on LogoDet-3K | – | – |
+| YOLO11s, LogoDet-3K Clothes, per brand | – | – |
+| YOLO11s, LogoDet-3K Clothes, single class | – | – |
 
 Numbers to be filled in from `results/` after the GPU runs.
 
