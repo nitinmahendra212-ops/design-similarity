@@ -1,0 +1,118 @@
+"""YOLO logo detector training and evaluation (ultralytics).
+
+``ultralytics`` is imported lazily so the rest of the package and the tests do
+not depend on it; install it with ``pip install -r requirements-detect.txt``.
+
+Defaults that differ from ultralytics' COCO settings:
+
+- ``fliplr=0``: logos are mostly text or asymmetric marks, and a mirrored logo
+  is a different (often invalid) logo, so horizontal flips teach the wrong thing
+- ``scale=0.7`` and ``degrees=5``: logos on clothing are small and slightly
+  rotated relative to the camera, more so than in product shots
+- ``patience=15`` early stopping on validation mAP@0.5:0.95
+"""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Any
+
+DEFAULT_MODEL = "yolo11s.pt"
+
+
+@dataclass
+class YoloConfig:
+    data: str = "data/logodet_yolo/data.yaml"
+    model: str = DEFAULT_MODEL
+    epochs: int = 50
+    imgsz: int = 640
+    batch: int = 32
+    patience: int = 15
+    optimizer: str = "auto"
+    lr0: float = 0.01
+    cos_lr: bool = True
+    fliplr: float = 0.0
+    scale: float = 0.7
+    degrees: float = 5.0
+    mosaic: float = 1.0
+    close_mosaic: int = 10
+    cache: bool = False
+    workers: int = 4
+    device: str | None = None
+    amp: bool = True
+    seed: int = 0
+    project: str = "runs/logos"
+    name: str = "train"
+    plots: bool = True
+    resume: bool = False  # with model=<run>/weights/last.pt, continue an interrupted run
+
+    def train_kwargs(self) -> dict[str, Any]:
+        kwargs = asdict(self)
+        kwargs.pop("model")
+        # ultralytics nests relative project dirs under its own runs dir
+        kwargs["project"] = str(Path(self.project).resolve())
+        kwargs["exist_ok"] = True
+        if kwargs["device"] is None:
+            kwargs.pop("device")
+        return kwargs
+
+
+def detection_summary(metrics: Any, top: int = 10) -> dict[str, Any]:
+    """Pull the numbers worth keeping out of an ultralytics ``DetMetrics``.
+
+    Includes overall mAP@0.5, mAP@0.5:0.95, precision and recall, per-image
+    speed, and when there are several classes the best and worst classes by
+    mAP@0.5:0.95 (classes absent from the split are left out).
+    """
+    box = metrics.box
+    out: dict[str, Any] = {
+        "map50": round(float(box.map50), 4),
+        "map50_95": round(float(box.map), 4),
+        "precision": round(float(box.mp), 4),
+        "recall": round(float(box.mr), 4),
+        "speed_ms": {k: round(float(v), 2) for k, v in dict(getattr(metrics, "speed", {}) or {}).items()},
+    }
+    names = getattr(metrics, "names", None) or {}
+    class_idx = list(getattr(box, "ap_class_index", []))
+    if len(names) > 1 and class_idx:
+        per_class = sorted(
+            ((names[int(c)], round(float(box.maps[int(c)]), 4)) for c in class_idx), key=lambda t: (-t[1], t[0])
+        )
+        out["classes_evaluated"] = len(per_class)
+        out["best_classes"] = per_class[:top]
+        out["worst_classes"] = per_class[-top:][::-1]
+    return out
+
+
+def _yolo_class() -> Any:
+    try:
+        from ultralytics import YOLO
+    except ImportError as e:  # pragma: no cover - depends on the environment
+        raise ImportError("logo detection needs ultralytics: pip install -r requirements-detect.txt") from e
+    return YOLO
+
+
+def train_detector(cfg: YoloConfig, yolo_cls: Any = None, test_split: str = "test") -> dict[str, Any]:
+    """Train, then evaluate the best checkpoint on ``test_split``. Returns a summary dict."""
+    yolo = yolo_cls or _yolo_class()
+    model = yolo(cfg.model)
+    val_metrics = model.train(**cfg.train_kwargs())
+    best = Path(getattr(model.trainer, "best", "") or "")
+    eval_model = yolo(str(best)) if best.is_file() else model
+    test_metrics = eval_model.val(
+        data=cfg.data,
+        split=test_split,
+        imgsz=cfg.imgsz,
+        batch=cfg.batch,
+        plots=False,
+        **({"device": cfg.device} if cfg.device else {}),
+    )
+    return {
+        "weights": str(best) if best.is_file() else None,
+        "run_dir": str(getattr(model.trainer, "save_dir", "")),
+        "epochs_run": int(getattr(model.trainer, "epoch", cfg.epochs - 1)) + 1,
+        "val": detection_summary(val_metrics) if val_metrics is not None else None,
+        "test_split": test_split,
+        "test": detection_summary(test_metrics),
+    }

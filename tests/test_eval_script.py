@@ -66,3 +66,18 @@ def test_compare_models_table_only(tmp_path, monkeypatch, capsys):
     except SystemExit as e:
         assert e.code == 0
     assert "Tiny CNN, frozen" in capsys.readouterr().out
+
+
+def test_train_logo_detector_synthetic(tmp_path, monkeypatch):
+    import pytest
+
+    pytest.importorskip("ultralytics")
+    out = tmp_path / "logo.json"
+    monkeypatch.setattr(sys, "argv", ["train_logo_detector.py", "--synthetic", "--out", str(out)])
+    try:
+        runpy.run_path(str(ROOT / "scripts" / "train_logo_detector.py"), run_name="__main__")
+    except SystemExit as e:
+        assert e.code == 0
+    data = json.loads(out.read_text())
+    assert data["experiment"] == "logo_detection" and data["dataset_info"]["single_class"] is True
+    assert 0.0 <= data["test"]["map50"] <= 1.0
