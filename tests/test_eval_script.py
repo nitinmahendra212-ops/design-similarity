@@ -37,3 +37,32 @@ def test_train_script_synthetic(tmp_path, monkeypatch):
     assert data["config"]["margin"] is None and data["config"]["trainable_blocks"] == -1
     assert len(data["history"]) == 2
     assert 0.0 <= data["metrics"]["recall@1"] <= 1.0
+
+
+def test_compare_models_synthetic(tmp_path, monkeypatch):
+    out = tmp_path / "compare.json"
+    argv = ["compare_models.py", "--synthetic", "--batch-size", "8", "--out", str(out)]
+    monkeypatch.setattr(sys, "argv", argv)
+    try:
+        runpy.run_path(str(ROOT / "scripts" / "compare_models.py"), run_name="__main__")
+    except SystemExit as e:
+        assert e.code == 0
+    data = json.loads(out.read_text())
+    n = data["overall"]["queries"]
+    assert n > 0
+    assert data["fixed"] + data["broken"] + data["both_hit"] + data["both_miss"] == n
+    assert 0.0 <= data["overall"]["b_recall@1"] <= data["overall"]["b_recall@10"] <= 1.0
+
+
+def test_compare_models_table_only(tmp_path, monkeypatch, capsys):
+    res = tmp_path / "results"
+    res.mkdir()
+    metrics = {"recall@1": 0.3, "recall@10": 0.6, "recall@20": 0.7, "map@100": 0.2}
+    (res / "baseline_tiny.json").write_text(json.dumps({"experiment": "frozen_baseline", "backbone": "tiny", "metrics": metrics}))
+    argv = ["compare_models.py", "--table-only", "--results-dir", str(res), "--plot", str(res / "curves.png")]
+    monkeypatch.setattr(sys, "argv", argv)
+    try:
+        runpy.run_path(str(ROOT / "scripts" / "compare_models.py"), run_name="__main__")
+    except SystemExit as e:
+        assert e.code == 0
+    assert "Tiny CNN, frozen" in capsys.readouterr().out
