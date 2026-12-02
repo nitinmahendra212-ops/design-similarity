@@ -100,3 +100,45 @@ def make_synthetic_c2s(
         f"{len(bbox_lines)}\nimage_name clothes_type source_type pose_type x_1 y_1 x_2 y_2\n" + "\n".join(bbox_lines) + "\n"
     )
     return root
+
+
+def make_synthetic_logodet(
+    root: Path | str,
+    brands: dict[str, list[str]] | None = None,
+    images_per_brand: int = 5,
+    size: int = 96,
+    seed: int = 0,
+) -> Path:
+    """Write a LogoDet-3K style tree: ``<Category>/<Brand>/<n>.jpg`` plus VOC ``<n>.xml``.
+
+    Each brand's "logo" is a fixed coloured shape pasted once or twice per image
+    on a garment background. Some files omit the image size, as a few real ones do.
+    """
+    root = Path(root)
+    rng = np.random.default_rng(seed)
+    brands = brands or {"Clothes": ["Acme", "Brand Two"], "Food": ["Snacko"]}
+    for category, names in brands.items():
+        for brand in names:
+            colour = tuple(int(c) for c in rng.integers(0, 255, 3))
+            shape = int(rng.integers(0, 2))
+            folder = root / category / brand
+            folder.mkdir(parents=True, exist_ok=True)
+            for n in range(1, images_per_brand + 1):
+                img = render_garment(_design(rng), size)
+                draw = ImageDraw.Draw(img)
+                objects = []
+                for _ in range(int(rng.integers(1, 3))):
+                    side = int(rng.integers(12, 28))
+                    x, y = (int(v) for v in rng.integers(0, size - side, 2))
+                    box = (x, y, x + side, y + side)
+                    (draw.ellipse if shape == 0 else draw.rectangle)(box, fill=colour, outline=(0, 0, 0))
+                    objects.append(
+                        f"<object><name>{brand}</name><bndbox><xmin>{box[0]}</xmin><ymin>{box[1]}</ymin>"
+                        f"<xmax>{box[2]}</xmax><ymax>{box[3]}</ymax></bndbox></object>"
+                    )
+                img.save(folder / f"{n}.jpg", quality=92)
+                size_tag = "" if n == 1 else f"<size><width>{size}</width><height>{size}</height><depth>3</depth></size>"
+                (folder / f"{n}.xml").write_text(
+                    f"<annotation><filename>{n}.jpg</filename>{size_tag}{''.join(objects)}</annotation>\n"
+                )
+    return root
