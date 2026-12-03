@@ -151,9 +151,9 @@ def predict_to_dir(
         chunk = [str(p) for p in images[start : start + batch]]
         for path, result in zip(chunk, model.predict(chunk, **kwargs)):
             boxes = result.boxes
-            cls = _to_numpy(boxes.cls).reshape(-1)
-            xywhn = _to_numpy(boxes.xywhn).reshape(-1, 4)
-            scores = _to_numpy(boxes.conf).reshape(-1)
+            cls = to_numpy(boxes.cls).reshape(-1)
+            xywhn = to_numpy(boxes.xywhn).reshape(-1, 4)
+            scores = to_numpy(boxes.conf).reshape(-1)
             lines = [f"{int(c)} {x:.6f} {y:.6f} {w:.6f} {h:.6f} {s:.5f}" for c, (x, y, w, h), s in zip(cls, xywhn, scores)]
             (out / f"{Path(path).stem}.txt").write_text("".join(line + "\n" for line in lines))
     return out
@@ -163,7 +163,7 @@ def list_images(folder: Path | str) -> list[Path]:
     return sorted(p for p in Path(folder).rglob("*") if p.suffix.lower() in IMAGE_SUFFIXES)
 
 
-def _to_numpy(x: Any) -> np.ndarray:
+def to_numpy(x: Any) -> np.ndarray:
     if hasattr(x, "detach"):
         x = x.detach().cpu().numpy()
     return np.asarray(x, dtype=np.float64)

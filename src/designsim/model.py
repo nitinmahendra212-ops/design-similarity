@@ -81,6 +81,7 @@ class EmbeddingModel(nn.Module):
         self.backbone = backbone
         self.head = head
         self.dim = head.out_dim
+        self.backbone_name: str | None = None
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return self.head(self.backbone(x).float())
@@ -111,7 +112,9 @@ def build_model(
     backbone = build_backbone(backbone_name, pretrained=pretrained)
     set_trainable_blocks(backbone, trainable_blocks)
     head = ProjectionHead(int(backbone.dim), out_dim, hidden_dim)
-    return EmbeddingModel(backbone, head)
+    model = EmbeddingModel(backbone, head)
+    model.backbone_name = backbone_name
+    return model
 
 
 def save_model(model: EmbeddingModel, path: Path | str, backbone_name: str, extra: dict[str, Any] | None = None) -> Path:
@@ -134,6 +137,7 @@ def load_model(path: Path | str, map_location: str | torch.device = "cpu") -> Em
     ckpt = torch.load(path, map_location=map_location, weights_only=False)
     model = build_model(ckpt["backbone"], ckpt["out_dim"], ckpt["hidden_dim"], pretrained=False)
     model.load_state_dict(ckpt["state_dict"])
+    model.backbone_name = ckpt["backbone"]
     return model.eval()
 
 
