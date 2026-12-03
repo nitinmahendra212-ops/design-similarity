@@ -21,10 +21,10 @@
 ## Logo detection
 - [x] LogoDet-3K to YOLO format converter
 - [x] YOLO training config and script
-- [ ] Detection evaluation (mAP@0.5, mAP@0.5:0.95)
+- [x] Detection evaluation (mAP@0.5, mAP@0.5:0.95)
 
 ## Combined pipeline
-- [ ] Single `check_design(image)` function returning similarity score, matches and logos
+- [x] Single `check_design(image)` function returning similarity score, matches and logos
 - [ ] Grad-CAM visualisation of what drives a match
 - [ ] Gradio demo app
 

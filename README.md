@@ -105,10 +105,58 @@ The converter reads LogoDet-3K's VOC XML files (`<Category>/<Brand>/<n>.xml`), c
 
 Training wraps ultralytics YOLO11 with a few changes from the COCO defaults: no horizontal flips (a mirrored logo is not the same logo), stronger scale jitter and small rotations for logos printed on fabric, cosine LR, early stopping on validation mAP@0.5:0.95. The best checkpoint is scored on the test split and `results/logo_detection_<name>.json` records mAP@0.5, mAP@0.5:0.95, precision, recall, inference speed and the best and worst brands. On Colab use [`notebooks/logo_detection.ipynb`](notebooks/logo_detection.ipynb).
 
+### Detection evaluation
+
+```bash
+python scripts/eval_logo_detector.py --weights runs/logos/clothes_single/weights/best.pt \
+    --data data/logos_clothes_single/data.yaml --name clothes_single
+python scripts/eval_logo_detector.py ... --negatives data/plain_garments    # adds the false alarm rate
+```
+
+Runs the detector over the test split at a low confidence, writes one YOLO text file per image and recomputes the metrics from those files (`designsim.logos.evaluate`, COCO-style matching and 101-point AP; agrees with pycocotools to within 1e-3). On top of mAP@0.5 and mAP@0.5:0.95 it reports:
+
+- AP by logo size relative to the image (small < 1% of the area, medium 1-10%, large above). Chest prints and small embroidered marks are the hard case, and they disappear in an overall average dominated by larger logos.
+- image-level rates at the review threshold: the share of images with a logo where anything is flagged, and, with `--negatives`, the share of logo-free photos where something is flagged anyway. LogoDet-3K has no logo-free images, so that number needs a separate folder.
+
+Results go to `results/logo_eval_<name>.json`.
+
+### Design check
+
+`check_design` runs both parts on one photo:
+
+```python
+from designsim.check import DesignChecker, check_design
+
+checker = DesignChecker.from_files(
+    "models/finetune/best.pt", "models/gallery",
+    detector_weights="runs/logos/clothes_single/weights/best.pt",
+)
+result = check_design("reference.jpg", checker)
+result.to_dict()
+# {"similarity": 0.91, "level": "high",
+#  "matches": [{"item_id": "id_00012345", "path": "img/...", "similarity": 0.91}, ...],
+#  "logos": [{"box": [112.0, 80.5, 160.2, 121.0], "confidence": 0.82, "label": "logo"}],
+#  "reasons": ["high similarity to item id_00012345 (0.91)", "1 logo(s) detected: logo"],
+#  "needs_review": true}
+```
+
+The gallery is built once with the same model:
+
+```bash
+python scripts/build_gallery.py --checkpoint models/finetune/best.pt --root data/deepfashion_c2s --out models/gallery
+python scripts/build_gallery.py --checkpoint models/finetune/best.pt --images-dir data/catalogue --out models/catalogue
+python scripts/check_design.py reference.jpg --checkpoint models/finetune/best.pt --gallery models/gallery \
+    --detector runs/logos/clothes_single/weights/best.pt
+```
+
+With `--images-dir`, each sub-folder is one design (`<dir>/<item>/<n>.jpg`). Passing `--backbone dinov2_vits14` instead of a checkpoint uses the frozen backbone.
+
+The similarity levels (`high` >= 0.85, `medium` >= 0.7 cosine) are defaults, not calibrated values. `threshold_for_precision(scores, is_match, 0.9)` picks the lowest threshold that keeps 90% of top-1 matches correct on labelled pairs, such as the val split's consumer queries. The output lists reasons for review; it does not decide anything on its own.
+
 ## Evaluation
 
 - Retrieval: Recall@K (top-K accuracy, as in the DeepFashion paper) and mAP@100 on the consumer-to-shop test split
-- Detection: mAP@0.5 and mAP@0.5:0.95
+- Detection: mAP@0.5 and mAP@0.5:0.95, AP by logo size, image-level detection and false alarm rates
 
 ## Project layout
 
@@ -141,6 +189,10 @@ pytest
 |---|---|---|
 | YOLO11s, LogoDet-3K Clothes, per brand | – | – |
 | YOLO11s, LogoDet-3K Clothes, single class | – | – |
+
+| Single-class detector, test split | AP small | AP medium | AP large | Images flagged (with logo) |
+|---|---|---|---|---|
+| YOLO11s | – | – | – | – |
 
 Numbers to be filled in from `results/` after the GPU runs.
 
