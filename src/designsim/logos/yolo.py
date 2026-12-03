@@ -14,9 +14,12 @@ Defaults that differ from ultralytics' COCO settings:
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
+
+import numpy as np
 
 DEFAULT_MODEL = "yolo11s.pt"
 
@@ -116,3 +119,51 @@ def train_detector(cfg: YoloConfig, yolo_cls: Any = None, test_split: str = "tes
         "test_split": test_split,
         "test": detection_summary(test_metrics),
     }
+
+
+IMAGE_SUFFIXES = (".jpg", ".jpeg", ".png", ".bmp", ".webp")
+
+
+def load_detector(weights: Path | str, yolo_cls: Any = None) -> Any:
+    return (yolo_cls or _yolo_class())(str(weights))
+
+
+def predict_to_dir(
+    model: Any,
+    images: Sequence[Path],
+    out_dir: Path | str,
+    conf: float = 0.001,
+    imgsz: int = 640,
+    batch: int = 32,
+    device: str | None = None,
+) -> Path:
+    """Write ``cls cx cy w h conf`` per detection (normalised) to ``<out_dir>/<stem>.txt``.
+
+    A low ``conf`` keeps the whole precision-recall curve for mAP; thresholds
+    are applied afterwards. Images without detections get an empty file.
+    """
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    kwargs: dict[str, Any] = {"conf": conf, "imgsz": imgsz, "verbose": False}
+    if device:
+        kwargs["device"] = device
+    for start in range(0, len(images), batch):
+        chunk = [str(p) for p in images[start : start + batch]]
+        for path, result in zip(chunk, model.predict(chunk, **kwargs)):
+            boxes = result.boxes
+            cls = _to_numpy(boxes.cls).reshape(-1)
+            xywhn = _to_numpy(boxes.xywhn).reshape(-1, 4)
+            scores = _to_numpy(boxes.conf).reshape(-1)
+            lines = [f"{int(c)} {x:.6f} {y:.6f} {w:.6f} {h:.6f} {s:.5f}" for c, (x, y, w, h), s in zip(cls, xywhn, scores)]
+            (out / f"{Path(path).stem}.txt").write_text("".join(line + "\n" for line in lines))
+    return out
+
+
+def list_images(folder: Path | str) -> list[Path]:
+    return sorted(p for p in Path(folder).rglob("*") if p.suffix.lower() in IMAGE_SUFFIXES)
+
+
+def _to_numpy(x: Any) -> np.ndarray:
+    if hasattr(x, "detach"):
+        x = x.detach().cpu().numpy()
+    return np.asarray(x, dtype=np.float64)
