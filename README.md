@@ -153,6 +153,24 @@ With `--images-dir`, each sub-folder is one design (`<dir>/<item>/<n>.jpg`). Pas
 
 The similarity levels (`high` >= 0.85, `medium` >= 0.7 cosine) are defaults, not calibrated values. `threshold_for_precision(scores, is_match, 0.9)` picks the lowest threshold that keeps 90% of top-1 matches correct on labelled pairs, such as the val split's consumer queries. The output lists reasons for review; it does not decide anything on its own.
 
+### What drives a match (Grad-CAM)
+
+A reviewer needs to see why two garments came out similar: the overall silhouette, a print, or just the background. `designsim.explain` backpropagates the cosine similarity between the query and a matched gallery embedding into the backbone's last feature map, and does the same with the roles swapped, giving one heatmap per side.
+
+```bash
+python scripts/explain_match.py reference.jpg --checkpoint models/finetune/best.pt \
+    --gallery models/gallery --image-root data/deepfashion_c2s --n 3 --out results/explain/reference.png
+```
+
+```python
+from designsim.explain import explain_matches, save_explanation_grid
+
+explanations = explain_matches(checker, "reference.jpg", image_root="data/deepfashion_c2s", n=3)
+save_explanation_grid(explanations, "results/explain/reference.png")
+```
+
+For the ViT backbones the map comes from the input of the last block's attention (`norm1` in DINOv2, `ln_1` in CLIP): after the last block only the CLS token is used, so the patch tokens there get no gradient. `--method hirescam` multiplies gradients and activations per location instead of averaging gradients per channel first; it is noisier but only highlights regions that actually change the score, which plain Grad-CAM does not guarantee.
+
 ## Evaluation
 
 - Retrieval: Recall@K (top-K accuracy, as in the DeepFashion paper) and mAP@100 on the consumer-to-shop test split

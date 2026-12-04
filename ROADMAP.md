@@ -25,7 +25,7 @@
 
 ## Combined pipeline
 - [x] Single `check_design(image)` function returning similarity score, matches and logos
-- [ ] Grad-CAM visualisation of what drives a match
+- [x] Grad-CAM visualisation of what drives a match
 - [ ] Gradio demo app
 
 ## Write-up
