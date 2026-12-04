@@ -171,6 +171,19 @@ save_explanation_grid(explanations, "results/explain/reference.png")
 
 For the ViT backbones the map comes from the input of the last block's attention (`norm1` in DINOv2, `ln_1` in CLIP): after the last block only the CLS token is used, so the patch tokens there get no gradient. `--method hirescam` multiplies gradients and activations per location instead of averaging gradients per channel first; it is noisier but only highlights regions that actually change the score, which plain Grad-CAM does not guarantee.
 
+### Demo
+
+A Gradio app around the same checker: upload a photo, get the review level and reasons, the closest designs, logo boxes and a Grad-CAM view of the top match.
+
+```bash
+pip install -r requirements-demo.txt
+python scripts/demo.py --checkpoint models/finetune/best.pt --gallery models/gallery \
+    --image-root data/deepfashion_c2s --detector runs/logos/clothes_single/weights/best.pt
+python scripts/demo.py --synthetic     # untrained tiny model on generated images, no downloads
+```
+
+On Colab, add `--share` for a public link. The processing is in `designsim.demo.run_check`, which returns plain Python objects and is tested without Gradio.
+
 ## Evaluation
 
 - Retrieval: Recall@K (top-K accuracy, as in the DeepFashion paper) and mAP@100 on the consumer-to-shop test split
