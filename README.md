@@ -9,6 +9,25 @@ Customers of tailoring services often share a reference photo of an outfit they 
 
 The output is a similarity score, the closest matching images and any detected logos, intended for human review. It does not make legal judgements.
 
+## Architecture
+
+```mermaid
+flowchart LR
+    Q[reference photo] --> E[backbone + projection head]
+    E --> F[FAISS gallery search]
+    G[shop / catalogue images] --> GE[same model] --> F
+    F --> S[top matches + cosine similarity]
+    Q --> Y[YOLO logo detector]
+    Y --> L[logo boxes]
+    S --> C[check_design]
+    L --> C
+    C --> R[level, reasons, needs_review]
+    S --> X[Grad-CAM on top match]
+    R & X --> H[human review / Gradio demo]
+```
+
+Training is separate for the two parts: the embedding model is fine-tuned on DeepFashion consumer-to-shop pairs with InfoNCE or batch-hard triplet loss, and the detector on LogoDet-3K converted to YOLO format. Both run on Colab GPUs; scripts write a summary JSON to `results/` and `scripts/make_report.py` turns those into the tables below.
+
 ## Data
 
 - DeepFashion Consumer-to-Shop Clothes Retrieval benchmark (similarity)
@@ -184,6 +203,16 @@ python scripts/demo.py --synthetic     # untrained tiny model on generated image
 
 On Colab, add `--share` for a public link. The processing is in `designsim.demo.run_check`, which returns plain Python objects and is tested without Gradio.
 
+### Example outputs
+
+```bash
+python scripts/make_examples.py --checkpoint models/finetune/best.pt --gallery models/gallery \
+    --root data/deepfashion_c2s --detector runs/logos/clothes_single/weights/best.pt --n 6
+python scripts/make_examples.py --synthetic     # tiny untrained model, no downloads
+```
+
+Samples consumer photos of distinct test items (or takes photo paths as arguments), runs the design check and saves one figure per photo to `results/examples/`: the photo with logo boxes, the top matches with their cosine similarity and the Grad-CAM pair for the top match. `examples.json` records the check output and, for sampled photos, whether the top match is the right garment. The fine-tuning notebook runs this at the end.
+
 ## Evaluation
 
 - Retrieval: Recall@K (top-K accuracy, as in the DeepFashion paper) and mAP@100 on the consumer-to-shop test split
@@ -209,6 +238,11 @@ pytest
 
 ## Results
 
+Generated from `results/*.json` by `python scripts/make_report.py`; rerun it after adding result files from a GPU run.
+
+<!-- results:start -->
+Consumer-to-shop retrieval, test split (consumer photos as queries, shop photos as gallery):
+
 | Model | Recall@1 | Recall@10 | Recall@20 | mAP@100 |
 |---|---|---|---|---|
 | DINOv2 ViT-S/14, frozen | – | – | – | – |
@@ -216,17 +250,22 @@ pytest
 | DINOv2 ViT-S/14 + head, fine-tuned (infonce) | – | – | – | – |
 | DINOv2 ViT-S/14 + head, fine-tuned (triplet) | – | – | – | – |
 
-| Logo detector | mAP@0.5 | mAP@0.5:0.95 |
-|---|---|---|
-| YOLO11s, LogoDet-3K Clothes, per brand | – | – |
-| YOLO11s, LogoDet-3K Clothes, single class | – | – |
+Logo detection, LogoDet-3K Clothes test split:
 
-| Single-class detector, test split | AP small | AP medium | AP large | Images flagged (with logo) |
-|---|---|---|---|---|
-| YOLO11s | – | – | – | – |
+| Logo detector | mAP@0.5 | mAP@0.5:0.95 | Precision | Recall | Inference ms/img |
+|---|---|---|---|---|---|
+| YOLO11s, LogoDet-3K Clothes, per brand | – | – | – | – | – |
+| YOLO11s, LogoDet-3K Clothes, single class | – | – | – | – | – |
+
+Detection by logo size (relative to the image area) and at image level, at the review threshold:
+
+| Detector, test split | AP@0.5 small | AP@0.5 medium | AP@0.5 large | Images flagged (with logo) | False alarms (no logo) |
+|---|---|---|---|---|---|
+| clothes_single | – | – | – | – | – |
 
 Numbers to be filled in from `results/` after the GPU runs.
+<!-- results:end -->
 
 ## Status
 
-Work in progress. See [ROADMAP.md](ROADMAP.md).
+Code complete; numbers from the GPU runs are being added. See [ROADMAP.md](ROADMAP.md).

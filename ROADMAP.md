@@ -29,5 +29,5 @@
 - [x] Gradio demo app
 
 ## Write-up
-- [ ] Results and example outputs in README
+- [x] Results and example outputs in README
 - [x] CI (GitHub Actions running tests)
