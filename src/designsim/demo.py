@@ -78,6 +78,7 @@ def run_check(
         "similarity": result.similarity,
         "needs_review": result.needs_review,
         "reasons": result.reasons,
+        "matches": [{"item_id": m.item_id, "similarity": m.similarity} for m in result.matches],
         "logos": [{"label": lg.label, "confidence": lg.confidence, "box": list(lg.box)} for lg in result.logos],
     }
     return DemoOutput(summary, matches, draw_logos(image, result.logos), explanation)
