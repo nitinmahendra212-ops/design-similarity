@@ -19,6 +19,7 @@ from designsim.index import GalleryIndex
 
 
 def recall_at_k(ranked: Sequence[Sequence[str]], query_ids: Sequence[str], k: int) -> float:
+    """Share of queries whose item appears in the top k of its ranked list."""
     if not query_ids:
         return 0.0
     hits = [q in list(r[:k]) for r, q in zip(ranked, query_ids, strict=True)]
@@ -26,6 +27,7 @@ def recall_at_k(ranked: Sequence[Sequence[str]], query_ids: Sequence[str], k: in
 
 
 def average_precision(ranked: Sequence[str], target: str, n_relevant: int, k: int | None = None) -> float:
+    """Average precision for one query given the number of relevant gallery images."""
     top = ranked if k is None else ranked[:k]
     denom = n_relevant if k is None else min(n_relevant, k)
     if denom <= 0:
@@ -45,6 +47,7 @@ def mean_average_precision(
     gallery_ids: Sequence[str],
     k: int | None = None,
 ) -> float:
+    """mAP over queries that have at least one relevant gallery image."""
     counts = Counter(gallery_ids)
     aps = [average_precision(r, q, counts[q], k) for r, q in zip(ranked, query_ids, strict=True) if counts[q] > 0]
     return float(np.mean(aps)) if aps else 0.0

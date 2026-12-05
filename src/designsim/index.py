@@ -17,12 +17,16 @@ import numpy as np
 
 @dataclass
 class SearchResult:
+    """Top-k gallery hits for a batch of queries."""
+
     scores: np.ndarray  # (Q, k) cosine similarities
     indices: np.ndarray  # (Q, k) gallery row indices, -1 where fewer than k results
     ids: list[list[str]]  # item ids per query
 
 
 class GalleryIndex:
+    """FAISS inner-product index over L2-normalised embeddings, with item ids and paths per row."""
+
     def __init__(self, dim: int, kind: str = "flat", nlist: int = 256, hnsw_m: int = 32) -> None:
         self.dim = dim
         self.kind = kind

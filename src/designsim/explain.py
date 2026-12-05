@@ -176,6 +176,8 @@ def resolve_image(path: str | Path, root: str | Path | None = None) -> Path:
 
 @dataclass
 class MatchExplanation:
+    """Grad-CAM overlays for a query and one of its matches."""
+
     item_id: str
     similarity: float
     query_overlay: Image.Image

@@ -93,6 +93,7 @@ def retrieval_rows(groups: Mapping[str, Sequence[Mapping[str, Any]]]) -> list[li
 
 
 def retrieval_table(groups: Mapping[str, Sequence[Mapping[str, Any]]]) -> str:
+    """Retrieval results in the README format."""
     return table(["Model", "Recall@1", "Recall@10", "Recall@20", "mAP@100"], retrieval_rows(groups))
 
 
@@ -130,6 +131,7 @@ def _model_label(run: Mapping[str, Any] | None, default: str = "YOLO11s") -> str
 
 
 def detector_table(groups: Mapping[str, Sequence[Mapping[str, Any]]]) -> str:
+    """Detector training runs scored on the test split."""
     runs = {r.get("config", {}).get("name"): r for r in _real(groups.get("logo_detection", []))}
     rows = []
     for name, label in EXPECTED_DETECTORS:
@@ -147,6 +149,7 @@ def detector_table(groups: Mapping[str, Sequence[Mapping[str, Any]]]) -> str:
 
 
 def detection_eval_table(groups: Mapping[str, Sequence[Mapping[str, Any]]]) -> str:
+    """AP by logo size and image-level rates from ``eval_logo_detector.py``."""
     runs = groups.get("logo_eval", [])
     rows = []
     for r in runs:
@@ -162,6 +165,7 @@ def detection_eval_table(groups: Mapping[str, Sequence[Mapping[str, Any]]]) -> s
 
 
 def examples_section(groups: Mapping[str, Any], image_dir: str = "results/examples", limit: int = 6) -> str | None:
+    """Example figures with their verdicts, or None when there are none."""
     records = groups.get("examples") or []
     if not records:
         return None

@@ -32,6 +32,8 @@ BBox = tuple[int, int, int, int]
 
 @dataclass(frozen=True)
 class Pair:
+    """A consumer photo and a shop photo of the same item, as listed in the partition file."""
+
     consumer: str
     shop: str
     item_id: str
@@ -49,6 +51,7 @@ def _data_lines(path: Path) -> Iterable[list[str]]:
 
 
 def read_partition(path: Path | str) -> list[Pair]:
+    """Parse ``Eval/list_eval_partition.txt`` into pairs."""
     return [Pair(c, s, item, split) for c, s, item, split in _data_lines(Path(path))]
 
 

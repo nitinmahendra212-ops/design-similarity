@@ -39,6 +39,8 @@ VOCBox = tuple[str, float, float, float, float]  # name, x1, y1, x2, y2
 
 @dataclass
 class LogoImage:
+    """A LogoDet-3K image with its size and VOC boxes."""
+
     path: Path
     category: str
     brand: str
@@ -123,6 +125,7 @@ def split_by_brand(
 
 
 def class_names(images: Iterable[LogoImage], single_class: bool = False) -> list[str]:
+    """Sorted brand names, or a single ``logo`` class."""
     if single_class:
         return ["logo"]
     return sorted({img.brand for img in images})
@@ -143,6 +146,7 @@ def _place(src: Path, dst: Path, link: bool) -> None:
 
 def write_data_yaml(out: Path, names: Sequence[str]) -> Path:
     # YAML accepts JSON strings, which handles brand names with quotes or colons
+    """Write the ultralytics ``data.yaml`` for the converted dataset."""
     lines = [
         f"path: {json.dumps(str(out.resolve()))}",
         *(f"{s}: images/{s}" for s in SPLITS),

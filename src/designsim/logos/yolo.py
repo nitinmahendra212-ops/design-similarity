@@ -26,6 +26,8 @@ DEFAULT_MODEL = "yolo11s.pt"
 
 @dataclass
 class YoloConfig:
+    """Training settings for the logo detector; defaults are tuned for logos on clothing."""
+
     data: str = "data/logodet_yolo/data.yaml"
     model: str = DEFAULT_MODEL
     epochs: int = 50
@@ -125,6 +127,7 @@ IMAGE_SUFFIXES = (".jpg", ".jpeg", ".png", ".bmp", ".webp")
 
 
 def load_detector(weights: Path | str, yolo_cls: Any = None) -> Any:
+    """Load YOLO weights (``yolo_cls`` lets tests pass a fake)."""
     return (yolo_cls or _yolo_class())(str(weights))
 
 
@@ -160,10 +163,12 @@ def predict_to_dir(
 
 
 def list_images(folder: Path | str) -> list[Path]:
+    """Image files under ``folder``, recursively and sorted."""
     return sorted(p for p in Path(folder).rglob("*") if p.suffix.lower() in IMAGE_SUFFIXES)
 
 
 def to_numpy(x: Any) -> np.ndarray:
+    """Tensor or array-like to a float64 numpy array."""
     if hasattr(x, "detach"):
         x = x.detach().cpu().numpy()
     return np.asarray(x, dtype=np.float64)

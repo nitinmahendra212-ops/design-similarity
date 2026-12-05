@@ -27,6 +27,8 @@ LEVEL_TEXT = {
 
 @dataclass
 class DemoOutput:
+    """Everything the demo shows for one photo; ``summary`` is JSON-friendly."""
+
     summary: dict[str, Any]
     matches: list[tuple[Image.Image, str]]
     annotated: Image.Image
@@ -34,6 +36,7 @@ class DemoOutput:
 
 
 def draw_logos(image: Image.Image, logos: Sequence[Logo], color: str = "#e4572e") -> Image.Image:
+    """Copy of ``image`` with logo boxes and labels drawn on it."""
     out = image.convert("RGB").copy()
     draw = ImageDraw.Draw(out)
     width = max(2, round(min(out.size) / 150))
@@ -45,6 +48,7 @@ def draw_logos(image: Image.Image, logos: Sequence[Logo], color: str = "#e4572e"
 
 
 def side_by_side(left: Image.Image, right: Image.Image, gap: int = 8) -> Image.Image:
+    """Paste two images next to each other on a white canvas."""
     h = max(left.height, right.height)
     canvas = Image.new("RGB", (left.width + right.width + gap, h), "white")
     canvas.paste(left, (0, 0))
@@ -59,6 +63,7 @@ def run_check(
     explain: bool = True,
     method: str = "gradcam",
 ) -> DemoOutput:
+    """Design check for one photo plus thumbnails, logo overlay and an optional Grad-CAM view of the top match."""
     image = image.convert("RGB")
     result = checker.check(image)
     matches = []
@@ -85,6 +90,7 @@ def run_check(
 
 
 def build_demo(checker: DesignChecker, image_root: str | Path | None = None, method: str = "gradcam") -> Any:
+    """Gradio Blocks app around ``run_check``."""
     import gradio as gr
 
     def predict(image: Image.Image | None, explain: bool) -> tuple[Any, ...]:

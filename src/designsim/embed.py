@@ -89,6 +89,7 @@ def build_backbone(name: str, pretrained: bool = True) -> nn.Module:
 
 
 def default_device() -> torch.device:
+    """cuda if available, then mps, else cpu."""
     if torch.cuda.is_available():
         return torch.device("cuda")
     if getattr(torch.backends, "mps", None) is not None and torch.backends.mps.is_available():
@@ -98,6 +99,8 @@ def default_device() -> torch.device:
 
 @dataclass
 class Embeddings:
+    """Embedded images with their item ids and (optionally) paths, aligned by row."""
+
     vectors: np.ndarray  # (N, D) float32, L2-normalised
     ids: list[str]  # item id per row
     paths: list[str] | None = None

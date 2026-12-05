@@ -27,6 +27,8 @@ def same_label(a: torch.Tensor, b: torch.Tensor) -> torch.Tensor:
 
 
 class InfoNCELoss(nn.Module):
+    """Cross-entropy over cosine similarities of consumer/shop pairs, other batch items as negatives."""
+
     def __init__(self, temperature: float = 0.05, learnable: bool = False, symmetric: bool = True) -> None:
         super().__init__()
         log_t = torch.log(torch.tensor(float(temperature)))
@@ -91,6 +93,7 @@ class BatchHardTripletLoss(nn.Module):
 
 
 def build_loss(name: str, **kwargs: float) -> nn.Module:
+    """``infonce`` or ``triplet`` loss by name."""
     if name == "infonce":
         return InfoNCELoss(**kwargs)  # type: ignore[arg-type]
     if name == "triplet":

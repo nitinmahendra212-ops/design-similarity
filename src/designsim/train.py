@@ -33,6 +33,8 @@ from designsim.model import EmbeddingModel, build_model, save_model, set_trainab
 
 @dataclass
 class TrainConfig:
+    """Model, loss, optimiser and data settings for a fine-tuning run."""
+
     backbone: str = "dinov2_vits14"
     out_dim: int = 256
     hidden_dim: int = 1024
@@ -64,6 +66,8 @@ class TrainConfig:
 
 @dataclass
 class TrainResult:
+    """Best epoch, its validation metrics and the per-epoch history."""
+
     best_epoch: int
     best_metrics: dict[str, float]
     history: list[dict[str, Any]] = field(default_factory=list)
@@ -72,6 +76,7 @@ class TrainResult:
 
 
 def seed_everything(seed: int) -> None:
+    """Seed Python, numpy and torch."""
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
@@ -96,6 +101,8 @@ def _loss_kwargs(cfg: TrainConfig) -> dict[str, Any]:
 
 
 class Trainer:
+    """Training loop with warmup, cosine decay, mixed precision and resumable checkpoints."""
+
     def __init__(self, cfg: TrainConfig, index: C2SIndex, device: torch.device | str | None = None) -> None:
         self.cfg = cfg
         self.index = index
@@ -246,6 +253,7 @@ class Trainer:
 
 
 def train(cfg: TrainConfig, root: Path | str, resume: Path | str | None = None, device: str | None = None) -> TrainResult:
+    """Build a trainer for ``root``, optionally resume, and fit."""
     index = C2SIndex(root, use_bboxes=cfg.use_bboxes)
     trainer = Trainer(cfg, index, device)
     if resume is not None:

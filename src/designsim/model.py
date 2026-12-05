@@ -76,6 +76,8 @@ def set_trainable_blocks(backbone: nn.Module, n_last: int) -> int:
 
 
 class EmbeddingModel(nn.Module):
+    """Backbone followed by a projection head; outputs L2-normalised embeddings."""
+
     def __init__(self, backbone: nn.Module, head: ProjectionHead) -> None:
         super().__init__()
         self.backbone = backbone
@@ -109,6 +111,7 @@ def build_model(
     trainable_blocks: int = 0,
     pretrained: bool = True,
 ) -> EmbeddingModel:
+    """Backbone by name plus a projection head, with all but the last ``trainable_blocks`` frozen."""
     backbone = build_backbone(backbone_name, pretrained=pretrained)
     set_trainable_blocks(backbone, trainable_blocks)
     head = ProjectionHead(int(backbone.dim), out_dim, hidden_dim)
@@ -118,6 +121,7 @@ def build_model(
 
 
 def save_model(model: EmbeddingModel, path: Path | str, backbone_name: str, extra: dict[str, Any] | None = None) -> Path:
+    """Save weights and the settings needed to rebuild the model."""
     out = Path(path)
     out.parent.mkdir(parents=True, exist_ok=True)
     torch.save(
@@ -134,6 +138,7 @@ def save_model(model: EmbeddingModel, path: Path | str, backbone_name: str, extr
 
 
 def load_model(path: Path | str, map_location: str | torch.device = "cpu") -> EmbeddingModel:
+    """Rebuild a model saved with ``save_model``."""
     ckpt = torch.load(path, map_location=map_location, weights_only=False)
     model = build_model(ckpt["backbone"], ckpt["out_dim"], ckpt["hidden_dim"], pretrained=False)
     model.load_state_dict(ckpt["state_dict"])

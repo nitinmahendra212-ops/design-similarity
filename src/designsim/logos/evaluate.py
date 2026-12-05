@@ -46,12 +46,14 @@ class ImageBoxes:
 
 
 def cxcywh_to_xyxy(boxes: np.ndarray) -> np.ndarray:
+    """Convert ``(cx, cy, w, h)`` boxes to ``(x1, y1, x2, y2)``."""
     boxes = np.asarray(boxes, dtype=np.float64).reshape(-1, 4)
     half = boxes[:, 2:] / 2
     return np.concatenate([boxes[:, :2] - half, boxes[:, :2] + half], axis=1)
 
 
 def box_area(boxes: np.ndarray) -> np.ndarray:
+    """Area of ``(x1, y1, x2, y2)`` boxes; inverted boxes count as 0."""
     boxes = np.asarray(boxes, dtype=np.float64).reshape(-1, 4)
     return np.clip(boxes[:, 2] - boxes[:, 0], 0, None) * np.clip(boxes[:, 3] - boxes[:, 1], 0, None)
 

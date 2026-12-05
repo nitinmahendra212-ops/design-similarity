@@ -31,6 +31,7 @@ def _design(rng: np.random.Generator) -> dict:
 
 
 def render_garment(design: dict, size: int = SIZE) -> Image.Image:
+    """Draw a garment from a design dict (base colour, stripes, motif)."""
     img = Image.new("RGB", (size, size), design["base"])
     draw = ImageDraw.Draw(img)
     p = design["period"]

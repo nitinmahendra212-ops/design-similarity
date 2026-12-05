@@ -70,6 +70,7 @@ def eval_transform(
     mean: tuple[float, ...] = IMAGENET_MEAN,
     std: tuple[float, ...] = IMAGENET_STD,
 ) -> v2.Compose:
+    """Resize the short side, centre crop to ``size`` and normalise; used for queries and the gallery."""
     return v2.Compose(
         [
             v2.ToImage(),

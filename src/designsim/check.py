@@ -38,6 +38,8 @@ ImageInput = Image.Image | Path | str
 
 @dataclass
 class Match:
+    """One gallery hit for a query photo."""
+
     item_id: str
     path: str
     similarity: float
@@ -45,6 +47,8 @@ class Match:
 
 @dataclass
 class Logo:
+    """One detected logo box."""
+
     box: tuple[float, float, float, float]  # x1, y1, x2, y2 in pixels
     confidence: float
     label: str
@@ -52,6 +56,8 @@ class Logo:
 
 @dataclass
 class DesignCheck:
+    """Result of ``check_design``: best similarity, its level, matches, logos and reasons for review."""
+
     similarity: float  # best match, cosine
     level: str  # "high", "medium" or "low"
     matches: list[Match] = field(default_factory=list)
@@ -69,6 +75,7 @@ class DesignCheck:
 
 
 def similarity_level(score: float, high: float, medium: float) -> str:
+    """``high``, ``medium`` or ``low`` for a cosine similarity and the two thresholds."""
     if score >= high:
         return "high"
     if score >= medium:
@@ -96,6 +103,8 @@ def threshold_for_precision(scores: Sequence[float], is_match: Sequence[bool], p
 
 
 class DesignChecker:
+    """Embedding model, gallery index and optional logo detector, loaded once and reused per photo."""
+
     def __init__(
         self,
         model: nn.Module,

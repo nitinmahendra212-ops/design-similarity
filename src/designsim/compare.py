@@ -39,6 +39,7 @@ def load_results(paths: Iterable[Path | str]) -> list[dict[str, Any]]:
 
 
 def run_label(result: Mapping[str, Any]) -> str:
+    """Human-readable model name for a result file, as used in the README tables."""
     backbone = BACKBONE_LABELS.get(result.get("backbone", ""), result.get("backbone", "?"))
     if result.get("experiment") == "finetune":
         return f"{backbone} + head, fine-tuned ({result.get('loss', '?')})"
@@ -64,6 +65,7 @@ def results_table(results: Sequence[Mapping[str, Any]], ks: Sequence[int] = (1, 
 
 
 def plot_recall_curves(results: Sequence[Mapping[str, Any]], path: Path | str) -> Path:
+    """Recall@K against K (log scale) for each retrieval result; returns the saved path."""
     import matplotlib
 
     matplotlib.use("Agg")
