@@ -129,7 +129,7 @@ class DesignChecker:
         detector_weights: Path | str | None = None,
         image_size: int = 224,
         **kwargs: Any,
-    ) -> "DesignChecker":
+    ) -> DesignChecker:
         """Load a fine-tuned ``checkpoint``, or a frozen ``backbone`` by name when no checkpoint is given.
 
         The gallery must have been embedded with the same model.
@@ -158,7 +158,7 @@ class DesignChecker:
         res = self.gallery.search(self.embed(image), k=self.k)
         return [
             Match(item_id=self.gallery.ids[j], path=self.gallery.paths[j], similarity=round(float(s), 4))
-            for s, j in zip(res.scores[0], res.indices[0])
+            for s, j in zip(res.scores[0], res.indices[0], strict=True)
             if j >= 0
         ]
 
@@ -173,7 +173,7 @@ class DesignChecker:
         cls = to_numpy(boxes.cls).reshape(-1).astype(int)
         logos = [
             Logo(box=tuple(round(float(v), 1) for v in b), confidence=round(float(c), 3), label=str(names.get(int(k), "logo")))
-            for b, c, k in zip(xyxy, conf, cls)
+            for b, c, k in zip(xyxy, conf, cls, strict=True)
         ]
         return sorted(logos, key=lambda lg: -lg.confidence)
 

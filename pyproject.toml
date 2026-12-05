@@ -14,3 +14,17 @@ where = ["src"]
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = [
+    "E501",  # long lines are left to review
+    "B008",  # torch/argparse defaults in signatures
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["designsim"]

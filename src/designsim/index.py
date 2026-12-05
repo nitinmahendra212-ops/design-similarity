@@ -80,7 +80,7 @@ class GalleryIndex:
         p.with_suffix(".json").write_text(json.dumps(meta))
 
     @classmethod
-    def load(cls, path: Path | str) -> "GalleryIndex":
+    def load(cls, path: Path | str) -> GalleryIndex:
         p = Path(path)
         meta = json.loads(p.with_suffix(".json").read_text())
         obj = cls.__new__(cls)

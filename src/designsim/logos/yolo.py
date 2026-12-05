@@ -149,12 +149,12 @@ def predict_to_dir(
         kwargs["device"] = device
     for start in range(0, len(images), batch):
         chunk = [str(p) for p in images[start : start + batch]]
-        for path, result in zip(chunk, model.predict(chunk, **kwargs)):
+        for path, result in zip(chunk, model.predict(chunk, **kwargs), strict=True):
             boxes = result.boxes
             cls = to_numpy(boxes.cls).reshape(-1)
             xywhn = to_numpy(boxes.xywhn).reshape(-1, 4)
             scores = to_numpy(boxes.conf).reshape(-1)
-            lines = [f"{int(c)} {x:.6f} {y:.6f} {w:.6f} {h:.6f} {s:.5f}" for c, (x, y, w, h), s in zip(cls, xywhn, scores)]
+            lines = [f"{int(c)} {x:.6f} {y:.6f} {w:.6f} {h:.6f} {s:.5f}" for c, (x, y, w, h), s in zip(cls, xywhn, scores, strict=True)]
             (out / f"{Path(path).stem}.txt").write_text("".join(line + "\n" for line in lines))
     return out
 

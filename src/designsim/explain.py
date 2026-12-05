@@ -225,7 +225,7 @@ def save_explanation_grid(explanations: list[MatchExplanation], path: str | Path
     fig, axes = plt.subplots(rows, 3, figsize=(9, 3 * rows), squeeze=False)
     for ax in axes.ravel():
         ax.axis("off")
-    for row, ex in zip(axes, explanations):
+    for row, ex in zip(axes, explanations, strict=False):
         row[0].imshow(ex.query_overlay)
         row[0].set_title("query", fontsize=9)
         row[1].imshow(ex.match_overlay)

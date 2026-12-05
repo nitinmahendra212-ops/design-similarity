@@ -181,7 +181,7 @@ def convert_logodet(
         for img in items:
             stem = "_".join(_safe(p) for p in (img.category, img.brand, img.path.stem))
             rows = []
-            for name, *box in img.boxes:
+            for _name, *box in img.boxes:
                 yolo = voc_to_yolo(box, img.width, img.height)
                 if yolo is None:
                     counts["skipped_boxes"] += 1
