@@ -81,6 +81,17 @@ index.save("models/gallery")                      # writes gallery.index + galle
 hits = index.search(query_vec, k=10)              # scores, row indices, item ids
 ```
 
+### Choosing an index type
+
+```bash
+python scripts/bench_index.py --gallery models/gallery        # a flat gallery from build_gallery.py
+python scripts/bench_index.py --synthetic --n-gallery 50000   # smoke run on clustered random vectors
+```
+
+Treats exact `flat` search as ground truth and reports, for IVF (`nprobe` 4/16/64) and HNSW (`efSearch` 16/64/256), the share of the exact top-10 recovered, build time and per-query latency. Queries are gallery vectors with small Gaussian noise. Writes `results/index_bench.json`.
+
+On the ~22k-image DeepFashion shop gallery exact search is already sub-millisecond per query, so `flat` stays the default; the approximate indexes only pay off for catalogues in the millions. As a rough guide from the synthetic run (50k x 384, CPU): HNSW needs `efSearch` around 256 to get above 0.99 recall, at which point it is no faster than brute force at this size.
+
 ### Fine-tuning
 
 ```bash
