@@ -49,3 +49,18 @@ def test_save_load(tmp_path, gallery):
     loaded = GalleryIndex.load(tmp_path / "gallery")
     assert len(loaded) == 10 and loaded.paths[3] == "img/3.jpg"
     assert loaded.search(gallery[3], k=1).ids == [["3"]]
+
+
+def test_search_empty_index_returns_no_hits():
+    res = GalleryIndex(8).search(np.ones((3, 8), np.float32), k=5)
+    assert res.ids == [[], [], []]
+    assert res.scores.shape == (3, 0) and res.indices.shape == (3, 0)
+
+
+def test_search_validates_query_dim_and_k(gallery):
+    index = GalleryIndex(16)
+    index.add(gallery[:4], list("abcd"))
+    with pytest.raises(ValueError, match="query dim"):
+        index.search(gallery[:1, :8])
+    with pytest.raises(ValueError, match="k must be"):
+        index.search(gallery[:1], k=0)

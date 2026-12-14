@@ -69,9 +69,18 @@ class GalleryIndex:
 
     def search(self, queries: np.ndarray, k: int = 20, nprobe: int = 16) -> SearchResult:
         q = self._prep(queries)
+        if q.shape[1] != self.dim:
+            raise ValueError(f"expected query dim {self.dim}, got {q.shape[1]}")
+        if len(self) == 0:
+            n = q.shape[0]
+            return SearchResult(
+                scores=np.empty((n, 0), np.float32), indices=np.empty((n, 0), np.int64), ids=[[] for _ in range(n)]
+            )
         if self.kind == "ivf":
             self.index.nprobe = nprobe
-        k_eff = max(1, min(k, len(self)))
+        if k < 1:
+            raise ValueError("k must be at least 1")
+        k_eff = min(k, len(self))
         scores, idx = self.index.search(q, k_eff)
         ids = [[self.ids[j] for j in row if j >= 0] for row in idx]
         return SearchResult(scores=scores, indices=idx, ids=ids)
