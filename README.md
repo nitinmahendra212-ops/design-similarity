@@ -181,7 +181,21 @@ python scripts/check_design.py reference.jpg --checkpoint models/finetune/best.p
 
 With `--images-dir`, each sub-folder is one design (`<dir>/<item>/<n>.jpg`). Passing `--backbone dinov2_vits14` instead of a checkpoint uses the frozen backbone.
 
-The similarity levels (`high` >= 0.85, `medium` >= 0.7 cosine) are defaults, not calibrated values. `threshold_for_precision(scores, is_match, 0.9)` picks the lowest threshold that keeps 90% of top-1 matches correct on labelled pairs, such as the val split's consumer queries. The output lists reasons for review; it does not decide anything on its own.
+The output lists reasons for review; it does not decide anything on its own.
+
+### Calibrating the levels
+
+The similarity levels (`high` >= 0.85, `medium` >= 0.7 cosine) are defaults. Cosine scales differ between models, so calibrate them for the one in use:
+
+```bash
+python scripts/calibrate_thresholds.py --checkpoint models/finetune/best.pt   # writes results/calibration_<backbone>.json
+python scripts/check_design.py reference.jpg --checkpoint models/finetune/best.pt --gallery models/gallery \
+    --calibration results/calibration_dinov2_vits14.json
+```
+
+`high` is the lowest top-1 similarity above which 90% of the val queries' best matches are the right item, `medium` the same at 60% (counting the `high` ones too). The file also reports the share of queries and precision per level on the test split, which the thresholds have not seen. Loading a file made with a different model is an error.
+
+In the benchmark every query has its item in the gallery, which is optimistic: many real reference photos show a design that is not in the catalogue. `--absent-share` (default 0.5) removes the items of that share of queries from the gallery first, so their best match is always wrong. Set it to the share of unknown designs you expect. The thresholds also depend on gallery size, since a larger gallery has more chances of a close wrong match; the val gallery is smaller than a full catalogue, so treat them as a lower bound there.
 
 ### What drives a match (Grad-CAM)
 

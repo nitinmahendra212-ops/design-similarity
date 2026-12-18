@@ -27,6 +27,7 @@
 - [x] Single `check_design(image)` function returning similarity score, matches and logos
 - [x] Grad-CAM visualisation of what drives a match
 - [x] Gradio demo app
+- [x] Threshold calibration for the similarity levels
 
 ## Write-up
 - [x] Results and example outputs in README

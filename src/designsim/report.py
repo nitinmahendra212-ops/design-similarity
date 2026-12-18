@@ -1,7 +1,7 @@
 """README results section built from the JSON files in ``results/``.
 
 Reads whichever result files exist (retrieval baselines and fine-tuning runs,
-the frozen vs fine-tuned comparison, logo detection training and evaluation,
+the frozen vs fine-tuned comparison, threshold calibration, logo detection training and evaluation,
 and the example outputs) and renders Markdown tables, with ``–`` for runs that
 have not been done yet. ``update_readme`` swaps the text between the
 ``<!-- results:start -->`` and ``<!-- results:end -->`` markers.
@@ -164,6 +164,21 @@ def detection_eval_table(groups: Mapping[str, Sequence[Mapping[str, Any]]]) -> s
     return table(header, rows)
 
 
+def calibration_section(groups: Mapping[str, Sequence[Mapping[str, Any]]]) -> str | None:
+    """Calibrated similarity levels and their top-1 precision on the test split."""
+    rows = []
+    for r in _real(groups.get("calibration", [])):
+        name = BACKBONE_LABELS.get(r.get("backbone", ""), r.get("backbone", "?"))
+        name += ", fine-tuned" if r.get("fine_tuned") else ", frozen"
+        for level, stats in r.get("levels", {}).get("test", {}).items():
+            threshold = r.get("thresholds", {}).get(level)
+            rows.append([name, level, threshold, stats.get("share"), stats.get("precision")])
+    if not rows:
+        return None
+    header = ["Model", "Level", "Min. cosine", "Share of queries", "Top match correct"]
+    return "Similarity levels, thresholds picked on val and scored on test:\n\n" + table(header, rows)
+
+
 def examples_section(groups: Mapping[str, Any], image_dir: str = "results/examples", limit: int = 6) -> str | None:
     """Example figures with their verdicts, or None when there are none."""
     records = groups.get("examples") or []
@@ -192,6 +207,9 @@ def results_markdown(groups: Mapping[str, Any], plot: str | None = None, image_d
     comparison = comparison_section(groups)
     if comparison:
         parts.append(comparison)
+    calibration = calibration_section(groups)
+    if calibration:
+        parts.append(calibration)
     parts += ["Logo detection, LogoDet-3K Clothes test split:", detector_table(groups),
               "Detection by logo size (relative to the image area) and at image level, at the review threshold:", detection_eval_table(groups)]
     examples = examples_section(groups, image_dir)

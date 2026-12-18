@@ -8,6 +8,7 @@ from designsim.report import (
     END_MARKER,
     MISSING,
     START_MARKER,
+    calibration_section,
     comparison_section,
     detection_eval_table,
     detector_table,
@@ -140,3 +141,17 @@ def test_make_report_script(results_dir, tmp_path):
     text = readme.read_text()
     assert plot.exists() and "![Recall@K](results/recall_at_k.png)" in text
     assert "(results/examples/a.png)" in text
+
+
+def test_calibration_section():
+    run = {
+        "experiment": "calibration", "backbone": "dinov2_vits14", "fine_tuned": True, "dataset": "deepfashion_c2s",
+        "thresholds": {"high": 0.81, "medium": None},
+        "levels": {"test": {"high": {"queries": 10, "share": 0.25, "precision": 0.9},
+                            "medium": {"queries": 0, "share": 0.0, "precision": None}}},
+    }
+    text = calibration_section({"calibration": [run]})
+    assert "fine-tuned | high | 0.810 | 0.250 | 0.900 |" in text
+    assert f"| medium | {MISSING} | 0.000 | {MISSING} |" in text
+    assert text in results_markdown({"calibration": [run]})
+    assert calibration_section({"calibration": [{**run, "dataset": "synthetic"}]}) is None
