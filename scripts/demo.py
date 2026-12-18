@@ -46,6 +46,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--checkpoint", default=None)
     p.add_argument("--backbone", default=None, help="frozen backbone when no checkpoint is given")
     p.add_argument("--detector", default=None, help="YOLO weights for logo detection")
+    p.add_argument("--calibration", default=None, help="thresholds from scripts/calibrate_thresholds.py")
     p.add_argument("--k", type=int, default=5)
     p.add_argument("--image-size", type=int, default=224)
     p.add_argument("--method", choices=["gradcam", "hirescam"], default="gradcam")
@@ -63,7 +64,7 @@ def main(argv: list[str] | None = None) -> int:
             p.error("pass --gallery or --synthetic")
         checker = DesignChecker.from_files(
             args.checkpoint, args.gallery, backbone=args.backbone, detector_weights=args.detector,
-            image_size=args.image_size, k=args.k,
+            image_size=args.image_size, k=args.k, calibration=args.calibration,
         )
         image_root = args.image_root
     demo = build_demo(checker, image_root, method=args.method)

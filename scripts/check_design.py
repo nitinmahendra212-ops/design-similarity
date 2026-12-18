@@ -27,15 +27,17 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--backbone", default=None, help="frozen backbone when no checkpoint is given")
     p.add_argument("--detector", default=None, help="YOLO weights for logo detection")
     p.add_argument("--k", type=int, default=5)
-    p.add_argument("--high", type=float, default=0.85)
-    p.add_argument("--medium", type=float, default=0.7)
+    p.add_argument("--calibration", default=None, help="thresholds from scripts/calibrate_thresholds.py")
+    p.add_argument("--high", type=float, default=None, help="overrides the calibrated or default threshold")
+    p.add_argument("--medium", type=float, default=None)
     p.add_argument("--logo-conf", type=float, default=0.35)
     p.add_argument("--image-size", type=int, default=224)
     args = p.parse_args(argv)
 
+    overrides = {k: v for k, v in (("high", args.high), ("medium", args.medium)) if v is not None}
     checker = DesignChecker.from_files(
         args.checkpoint, args.gallery, backbone=args.backbone, detector_weights=args.detector,
-        image_size=args.image_size, k=args.k, high=args.high, medium=args.medium, logo_conf=args.logo_conf,
+        image_size=args.image_size, k=args.k, logo_conf=args.logo_conf, calibration=args.calibration, **overrides,
     )
     results = {path: checker.check(path).to_dict() for path in args.images}
     print(json.dumps(results if len(results) > 1 else next(iter(results.values())), indent=2))

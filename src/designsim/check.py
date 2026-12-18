@@ -1,10 +1,9 @@
 """``check_design``: one call that runs both checks on a reference photo.
 
 Returns the closest gallery items with cosine similarity, any detected logos,
-and a coarse similarity level, for a person to review. The thresholds are
-starting points: calibrate them on labelled pairs with
-:func:`threshold_for_precision` (e.g. the DeepFashion val split) before relying
-on the levels.
+and a coarse similarity level, for a person to review. The default thresholds
+are starting points: run ``scripts/calibrate_thresholds.py`` and pass the file
+it writes as ``calibration`` before relying on the levels.
 
 Typical use::
 
@@ -16,6 +15,7 @@ Typical use::
 
 from __future__ import annotations
 
+import json
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -83,11 +83,14 @@ def similarity_level(score: float, high: float, medium: float) -> str:
     return "low"
 
 
-def threshold_for_precision(scores: Sequence[float], is_match: Sequence[bool], precision: float = 0.9) -> float | None:
+def threshold_for_precision(
+    scores: Sequence[float], is_match: Sequence[bool], precision: float = 0.9, min_support: int = 1
+) -> float | None:
     """Lowest score threshold whose precision on labelled pairs is at least ``precision``.
 
     ``scores`` are top-1 similarities and ``is_match`` says whether that top
-    hit was the same item. Returns None when no threshold reaches the target.
+    hit was the same item. Cut-offs kept by fewer than ``min_support`` pairs are
+    ignored. Returns None when no threshold reaches the target.
     """
     s = np.asarray(scores, dtype=np.float64)
     y = np.asarray(is_match, dtype=bool)
@@ -95,11 +98,26 @@ def threshold_for_precision(scores: Sequence[float], is_match: Sequence[bool], p
         return None
     order = np.argsort(-s, kind="stable")
     s, y = s[order], y[order]
-    prec = np.cumsum(y) / np.arange(1, len(y) + 1)
+    kept = np.arange(1, len(y) + 1)
+    prec = np.cumsum(y) / kept
     # only cut between distinct scores, so ties fall on the same side
     last_of_value = np.r_[s[1:] != s[:-1], True]
-    ok = np.flatnonzero((prec >= precision) & last_of_value)
+    ok = np.flatnonzero((prec >= precision) & last_of_value & (kept >= min_support))
     return float(s[ok[-1]]) if len(ok) else None
+
+
+def load_thresholds(path: Path | str, backbone: str | None = None, fine_tuned: bool | None = None) -> dict[str, float]:
+    """Read ``high`` and ``medium`` from a calibration file.
+
+    A level whose target was not reached is returned as infinity, so it is never
+    assigned. Cosine scales differ between models, so a file made with another
+    backbone, or with the frozen instead of the fine-tuned model, is rejected.
+    """
+    data: dict[str, Any] = json.loads(Path(path).read_text())
+    for key, expected in (("backbone", backbone), ("fine_tuned", fine_tuned)):
+        if expected is not None and data.get(key) != expected:
+            raise ValueError(f"{path} was calibrated with {key}={data.get(key)}, the checker uses {key}={expected}")
+    return {k: float("inf") if data["thresholds"][k] is None else float(data["thresholds"][k]) for k in ("high", "medium")}
 
 
 class DesignChecker:
@@ -137,11 +155,14 @@ class DesignChecker:
         backbone: str | None = None,
         detector_weights: Path | str | None = None,
         image_size: int = 224,
+        calibration: Path | str | None = None,
         **kwargs: Any,
     ) -> DesignChecker:
         """Load a fine-tuned ``checkpoint``, or a frozen ``backbone`` by name when no checkpoint is given.
 
-        The gallery must have been embedded with the same model.
+        The gallery must have been embedded with the same model. ``calibration`` is a
+        file from ``scripts/calibrate_thresholds.py``; explicit ``high`` / ``medium``
+        arguments take precedence over it.
         """
         if checkpoint is not None:
             model = load_model(checkpoint)
@@ -150,6 +171,8 @@ class DesignChecker:
             model = build_backbone(backbone)
         else:
             raise ValueError("pass a checkpoint or a backbone name")
+        if calibration is not None:
+            kwargs = {**load_thresholds(calibration, backbone, checkpoint is not None), **kwargs}
         mean, std = BACKBONE_NORM[backbone]
         detector = load_detector(detector_weights) if detector_weights else None
         return cls(model, GalleryIndex.load(gallery_path), eval_transform(image_size, mean, std), detector, **kwargs)
