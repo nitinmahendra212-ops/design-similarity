@@ -69,16 +69,21 @@ def make_synthetic_c2s(
     consumers_per_item: int = 2,
     test_fraction: float = 0.5,
     seed: int = 0,
+    val_fraction: float = 0.0,
 ) -> Path:
     """Write images plus ``Eval/list_eval_partition.txt`` and ``Anno/list_bbox_consumer2shop.txt``."""
     root = Path(root)
     rng = np.random.default_rng(seed)
     n_test = int(round(n_items * test_fraction))
+    n_val = int(round(n_items * val_fraction))
+    splits = ["train"] * max(n_items - n_test - n_val, 0) + ["val"] * n_val + ["test"] * n_test
+    if len(splits) != n_items:
+        raise ValueError("test_fraction + val_fraction must not exceed 1")
     pair_lines: list[str] = []
     bbox_lines: list[str] = []
     for i in range(n_items):
         item_id = f"id_{i + 1:08d}"
-        split = "test" if i >= n_items - n_test else "train"
+        split = splits[i]
         folder = Path("img/CLOTHING/Synthetic") / item_id
         (root / folder).mkdir(parents=True, exist_ok=True)
         garment = render_garment(_design(rng))

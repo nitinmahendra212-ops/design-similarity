@@ -1,6 +1,8 @@
 import numpy as np
+import pytest
 
 from designsim.data import C2SIndex
+from designsim.synthetic import make_synthetic_c2s
 
 
 def test_layout_and_splits(c2s_root):
@@ -25,3 +27,10 @@ def test_bbox_crop_recovers_garment(c2s_root):
         dists = {k: float(np.abs(q - v).mean()) for k, v in shops.items()}
         correct += min(dists, key=dists.get) == item
     assert correct >= len(query) // 2
+
+
+def test_val_fraction(tmp_path):
+    index = C2SIndex(make_synthetic_c2s(tmp_path, n_items=8, test_fraction=0.25, val_fraction=0.5))
+    assert [len({p.item_id for p in index.split(s)}) for s in ("train", "val", "test")] == [2, 4, 2]
+    with pytest.raises(ValueError):
+        make_synthetic_c2s(tmp_path / "bad", n_items=4, test_fraction=0.75, val_fraction=0.5)
