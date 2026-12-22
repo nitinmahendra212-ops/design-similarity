@@ -131,13 +131,12 @@ def test_update_readme(tmp_path):
 
 def test_make_report_script(results_dir, tmp_path):
     pytest.importorskip("matplotlib")
-    readme = tmp_path / "README.md"
-    readme.write_text(f"{START_MARKER}\n{END_MARKER}\n")
+    readme = tmp_path / "summary.md"
     spec = importlib.util.spec_from_file_location("make_report", SCRIPTS / "make_report.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     plot = results_dir / "recall_at_k.png"
-    assert module.main(["--results-dir", str(results_dir), "--readme", str(readme), "--plot", str(plot)]) == 0
+    assert module.main(["--results-dir", str(results_dir), "--out", str(readme), "--plot", str(plot)]) == 0
     text = readme.read_text()
     assert plot.exists() and "![Recall@K](results/recall_at_k.png)" in text
     assert "(results/examples/a.png)" in text
